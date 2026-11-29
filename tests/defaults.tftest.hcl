@@ -56,6 +56,51 @@ run "test_auth_and_tls_off" {
   }
 }
 
+run "test_persistence_off_by_default" {
+  command = plan
+
+  assert {
+    condition     = output.persistence_config == null
+    error_message = "Persistence must be left to the service default when not set."
+  }
+}
+
+run "test_persistence_rdb" {
+  command = plan
+
+  variables {
+    persistence = { mode = "RDB", rdb_snapshot_period = "ONE_HOUR" }
+  }
+
+  assert {
+    condition     = output.persistence_config.mode == "RDB" && output.persistence_config.rdb_config.rdb_snapshot_period == "ONE_HOUR" && output.persistence_config.aof_config == null
+    error_message = "RDB mode must send only the snapshot settings."
+  }
+}
+
+run "test_persistence_aof" {
+  command = plan
+
+  variables {
+    persistence = { mode = "AOF" }
+  }
+
+  assert {
+    condition     = output.persistence_config.mode == "AOF" && output.persistence_config.aof_config.append_fsync == "EVERYSEC" && output.persistence_config.rdb_config == null
+    error_message = "AOF mode must send only the append setting, EVERYSEC by default."
+  }
+}
+
+run "test_persistence_mode_validation" {
+  command = plan
+
+  variables {
+    persistence = { mode = "SNAPSHOT" }
+  }
+
+  expect_failures = [var.persistence]
+}
+
 run "test_connection_policy_created" {
   command = plan
 

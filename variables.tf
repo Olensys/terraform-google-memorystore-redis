@@ -90,6 +90,28 @@ variable "transit_encryption" {
   default     = true
 }
 
+variable "persistence" {
+  description = "Data persistence. mode is DISABLED, RDB (snapshots every rdb_snapshot_period: ONE_HOUR, SIX_HOURS, TWELVE_HOURS or TWENTY_FOUR_HOURS) or AOF (a log of every write, flushed with aof_append_fsync: NEVER, EVERYSEC or ALWAYS). Null leaves it to the service default, which is no persistence: data is lost when a node restarts. Set it when Redis holds data that cannot be rebuilt."
+  type = object({
+    mode                = string
+    rdb_snapshot_period = optional(string, "SIX_HOURS")
+    aof_append_fsync    = optional(string, "EVERYSEC")
+  })
+  default = null
+  validation {
+    condition     = var.persistence == null || contains(["DISABLED", "RDB", "AOF"], try(var.persistence.mode, ""))
+    error_message = "persistence.mode must be DISABLED, RDB or AOF."
+  }
+  validation {
+    condition     = var.persistence == null || contains(["ONE_HOUR", "SIX_HOURS", "TWELVE_HOURS", "TWENTY_FOUR_HOURS"], try(var.persistence.rdb_snapshot_period, ""))
+    error_message = "persistence.rdb_snapshot_period must be ONE_HOUR, SIX_HOURS, TWELVE_HOURS or TWENTY_FOUR_HOURS."
+  }
+  validation {
+    condition     = var.persistence == null || contains(["NEVER", "EVERYSEC", "ALWAYS"], try(var.persistence.aof_append_fsync, ""))
+    error_message = "persistence.aof_append_fsync must be NEVER, EVERYSEC or ALWAYS."
+  }
+}
+
 variable "labels" {
   description = "Labels merged onto the cluster, applied last. Must already be normalised by the caller."
   type        = map(string)

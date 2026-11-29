@@ -10,6 +10,13 @@ locals {
   authorization_mode      = var.auth_enabled ? "AUTH_MODE_IAM_AUTH" : "AUTH_MODE_DISABLED"
   transit_encryption_mode = var.transit_encryption ? "TRANSIT_ENCRYPTION_MODE_SERVER_AUTHENTICATION" : "TRANSIT_ENCRYPTION_MODE_DISABLED"
 
+  # Only the settings of the chosen mode are sent.
+  persistence_config = var.persistence == null ? null : {
+    mode       = var.persistence.mode
+    rdb_config = var.persistence.mode == "RDB" ? { rdb_snapshot_period = var.persistence.rdb_snapshot_period, rdb_snapshot_start_time = null } : null
+    aof_config = var.persistence.mode == "AOF" ? { append_fsync = var.persistence.aof_append_fsync } : null
+  }
+
   service_connection_policies = {
     "${var.name}-psc" = {
       network_name    = var.network.name
@@ -49,6 +56,8 @@ module "this" {
   }
 
   service_connection_policies = local.service_connection_policies
+
+  persistence_config = local.persistence_config
 
   # The caller owns project API enablement.
   enable_apis = false

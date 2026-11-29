@@ -50,3 +50,8 @@ output "node_type" {
   description = "Node type applied to the cluster. Null when create is false."
   value       = var.create ? var.node_type : null
 }
+
+output "persistence_config" {
+  description = "Persistence settings sent to the cluster. Null when persistence is not set or create is false."
+  value       = var.create ? local.persistence_config : null
+}
